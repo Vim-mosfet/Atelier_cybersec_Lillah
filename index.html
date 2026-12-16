@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NinjaOS — Atelier Numérique : Tempête de Glace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        input, textarea {
+            user-select: text;
+        }
+        body {
+            font-family: var(--font-sans);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at 50% 30%, #0f294a 0%, #071326 65%, #030812 100%);
+        }
+
+        /* Animation de tempête de glace (flocons) */
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: rgba(200, 235, 255, 0.45);
+            font-size: 1em;
+            pointer-events: none;
+            animation: fall linear infinite;
+            z-index: 1;
+        }
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) translateX(0) rotate(0deg);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(110vh) translateX(45px) rotate(360deg);
+                opacity: 0.1;
+            }
+        }
+
+        /* Effet verre dépoli OS moderne */
+        .glass-window {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+        }
+        .glass-taskbar {
+            background: rgba(9, 14, 28, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+        }
+
+        /* Icônes du bureau */
+        .desktop-icon {
+            transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+        .desktop-icon:active {
+            transform: scale(0.96);
+        }
+
+        /* Barres de défilement personnalisées */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.8);
+        }
+
+        /* Animations d'alerte et de succès */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 0.7); box-shadow: 0 0 15px rgba(239, 68, 68, 0.25); }
+            50% { border-color: rgba(239, 68, 68, 0.2); box-shadow: 0 0 5px rgba(239, 68, 68, 0.05); }
+        }
+        .alert-pulse {
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-anim {
+            animation: shake 0.38s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex flex-col justify-between relative select-none">
+
+    <!-- Conteneur des flocons de neige (Tempête de glace) -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Filigrane central du bureau (Emblème Ninja & Tempête) -->
+    <div id="desktop-wallpaper" class="fixed inset-0 flex flex-col items-center justify-center pointer-events-none z-0 opacity-20 transition-all duration-1000">
+        <svg class="w-64 h-64 text-sky-300" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="100" cy="100" r="85" stroke="currentColor" stroke-width="3" stroke-dasharray="10 6"/>
+            <path d="M100 35C70 35 48 58 48 88C48 118 72 138 100 138C124 138 140 120 140 98C140 78 124 64 105 64C88 64 76 76 76 92C76 105 86 114 98 114C108 114 115 107 115 98C115 91 109 86 102 86" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            <path d="M135 55L172 35L152 72" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="mt-4 font-mono tracking-[0.35em] text-sm uppercase text-sky-200">NinjaOS // Académie de Konoha</p>
+        <p id="wallpaper-status" class="mt-1 text-xs font-mono text-rose-400">ALERTE MÉTÉO : TEMPÊTE DE GLACE EN COURS</p>
+    </div>
+
+    <!-- Bannière supérieure discrète d'état système -->
+    <div id="top-alert-bar" class="relative z-20 bg-rose-950/85 border-b border-rose-500/40 px-4 py-1.5 flex items-center justify-between text-xs backdrop-blur-md">
+        <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+            <span class="font-semibold text-rose-200">URGENCE RÉSEAU :</span>
+            <span class="text-rose-100/90 hidden sm:inline">Les serveurs de l'école sont gelés. Trouvez le mot de passe de <strong>kakashi07</strong> pour relancer le système.</span>
+            <span class="text-rose-100/90 sm:hidden">Serveurs gelés — Fouillez le bureau !</span>
+        </div>
+        <button onclick="openApp('instructions')" class="bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40 px-2.5 py-0.5 rounded-md font-medium transition cursor-pointer">
+            Voir la mission
+        </button>
+    </div>
+
+    <!-- Espace de travail principal (Bureau + Fenêtres) -->
+    <main id="desktop-area" class="relative flex-1 w-full h-full overflow-hidden p-4 sm:p-6 z-10">
+        
+        <!-- Grille des icônes du bureau (2 colonnes sur écran moyen/grand : Col 1 = 5 applis, Col 2 = NinjaMail à droite de Ninja Réseau) -->
+        <div class="grid grid-cols-3 sm:grid-flow-col sm:grid-rows-5 gap-2.5 sm:gap-3 w-fit">
+            
+            <!-- Colonne 1, Ligne 1 : Ninja Réseau -->
+            <button onclick="openApp('network')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="relative w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-600 flex items-center justify-center shadow-lg shadow-rose-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+                    </svg>
+                    <span id="network-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-rose-600 border-2 border-slate-900 rounded-full text-[10px] font-bold flex items-center justify-center animate-bounce">!</span>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">Ninja Réseau</span>
+            </button>
+
+            <!-- Colonne 1, Ligne 2 : État Serveurs -->
+            <button onclick="openApp('servers')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">État Serveurs</span>
+            </button>
+
+            <!-- Colonne 1, Ligne 3 : Notes de kakashi07 (sans cadenas sur l'icône) -->
+            <button onclick="openApp('notes')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-slate-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">Notes de kakashi07</span>
+            </button>
+
+            <!-- Colonne 1, Ligne 4 : Galerie (sans cadenas sur l'icône) -->
+            <button onclick="openApp('photo')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">Galerie</span>
+            </button>
+
+            <!-- Colonne 1, Ligne 5 : Instructions -->
+            <button onclick="openApp('instructions')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center shadow-lg shadow-purple-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">Instructions</span>
+            </button>
+
+            <!-- Colonne 2, Ligne 1 : NinjaMail (à droite de Ninja Réseau) -->
+            <button onclick="openApp('mail')" class="desktop-icon flex flex-col items-center justify-center w-24 sm:w-28 p-2 rounded-xl text-center group cursor-pointer focus:outline-none">
+                <div class="relative w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-950/60 border border-white/20 mb-1.5">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                    <span id="mail-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-sky-500 border-2 border-slate-900 rounded-full text-[10px] font-bold flex items-center justify-center">3</span>
+                </div>
+                <span class="text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] leading-tight">NinjaMail</span>
+            </button>
+
+        </div>
+
+        <!-- ==================== FENÊTRES DES APPLICATIONS ==================== -->
+
+        <!-- 1. FENÊTRE : NINJA RÉSEAU -->
+        <div id="win-network" class="app-window hidden absolute top-10 left-4 sm:left-64 w-[92vw] sm:w-[460px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 30;">
+            <!-- Barre de titre -->
+            <div class="window-header bg-slate-900/90 px-4 py-2.5 flex items-center justify-between border-b border-slate-700/70 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">Ninja Réseau — Console Admin</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('network')" class="w-6 h-6 rounded-md hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition" title="Réduire">—</button>
+                    <button onclick="closeApp('network')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-slate-400 hover:text-white transition" title="Fermer">✕</button>
+                </div>
+            </div>
+            <!-- Contenu -->
+            <div id="network-content" class="p-5 overflow-y-auto max-h-[75vh]">
+                <div id="network-alert-box" class="alert-pulse bg-rose-950/60 border border-rose-500/60 rounded-xl p-3.5 mb-4 flex items-start gap-3">
+                    <div class="text-rose-400 text-xl mt-0.5">❄️</div>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-rose-300">Serveurs Hors Ligne (Erreur #503-ICE)</h3>
+                        <p class="text-xs text-rose-100/80 mt-1 leading-relaxed">La tempête de glace a gelé les relais de l'école. Entrez le mot de passe administrateur de <strong>kakashi07</strong> pour déclencher le dégivrage et la réinitialisation.</p>
+                    </div>
+                </div>
+
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Identifiant Administrateur</label>
+                        <div class="relative">
+                            <input type="text" id="username-input" value="kakashi07" readonly class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-sky-300 focus:outline-none">
+                            <span class="absolute right-3 top-2.5 text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30">Admin</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Mot de passe</label>
+                        <div class="relative">
+                            <input type="password" id="password-input" oninput="checkLiveRules()" placeholder="Saisissez le mot de passe..." autocomplete="off" class="w-full bg-slate-950/90 border border-slate-600 focus:border-sky-400 rounded-xl px-3.5 py-2.5 pr-11 text-sm font-mono text-white placeholder-slate-500 focus:outline-none transition">
+                            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-white p-0.5" title="Afficher / Masquer">
+                                <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vérification en direct des critères de sécurité -->
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Vérification des règles de sécurité :</p>
+                        <div id="rule-letters" class="flex items-center gap-2 text-xs text-slate-400">
+                            <span class="rule-dot">○</span> Au moins 5 lettres (dont 1 majuscule)
+                        </div>
+                        <div id="rule-digits" class="flex items-center gap-2 text-xs text-slate-400">
+                            <span class="rule-dot">○</span> Au moins 1 chiffre
+                        </div>
+                        <div id="rule-special" class="flex items-center gap-2 text-xs text-slate-400">
+                            <span class="rule-dot">○</span> Au moins 1 caractère spécial (!, @, #, ?...)
+                        </div>
+                        <div id="rule-noname" class="flex items-center gap-2 text-xs text-emerald-400">
+                            <span class="rule-dot">✓</span> Pas de prénom ni nom (Kakashi / Hatake)
+                        </div>
+                    </div>
+
+                    <!-- Message d'erreur lors d'un essai raté -->
+                    <div id="login-error-msg" class="hidden bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-3.5 py-2.5"></div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-blue-950/50 transition transform active:scale-[0.99] cursor-pointer text-sm">
+                        🔓 Réinitialiser les serveurs
+                    </button>
+                </form>
+
+                <!-- Écran de victoire (masqué par défaut) -->
+                <div id="victory-screen" class="hidden text-center py-3 space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-3xl animate-bounce">
+                        🎉
+                    </div>
+                    <div>
+                        <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-3 py-0.5 rounded-full uppercase tracking-wider">Mission Accomplie !</span>
+                        <h2 class="text-lg font-bold text-white mt-2">Serveurs de l'école réinitialisés !</h2>
+                        <p class="text-xs text-slate-300 mt-1">Bravo ! Vous avez trouvé le mot de passe <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300 font-mono">Ch!dori7</code> et sauvé le réseau de l'académie.</p>
+                    </div>
+
+                    <div class="bg-slate-950/80 border border-emerald-500/30 rounded-xl p-3.5 text-left space-y-2">
+                        <h4 class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                            <span>🛡️</span> Leçon de cybersécurité à retenir :
+                        </h4>
+                        <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                            <li><strong>Ne jamais laisser d'indices sur son bureau :</strong> les notes, mails et photos personnelles permettent aux pirates de deviner vos mots de passe.</li>
+                            <li><strong>Éviter les infos personnelles :</strong> date d'anniversaire ou passion préférée sont faciles à trouver.</li>
+                            <li><strong>Un bon mot de passe</strong> est long (12+ caractères), mélange lettres, chiffres et symboles, et reste secret !</li>
+                        </ul>
+                    </div>
+
+                    <button onclick="resetGame()" class="text-xs text-slate-400 hover:text-white underline cursor-pointer">
+                        Rejouer l'atelier depuis le début
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. FENÊTRE : NINJAMAIL -->
+        <div id="win-mail" class="app-window hidden absolute top-12 left-6 sm:left-64 w-[94vw] sm:w-[680px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 29;">
+            <div class="window-header bg-slate-900/95 px-4 py-2.5 flex items-center justify-between border-b border-slate-700/70 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">NinjaMail — kakashi.hatake@konoha-academy.edu</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('mail')" class="w-6 h-6 rounded-md hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">—</button>
+                    <button onclick="closeApp('mail')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row h-[410px]">
+                <!-- Colonne de gauche : Boîte de réception -->
+                <div class="w-full sm:w-64 bg-slate-950/80 border-b sm:border-b-0 sm:border-r border-slate-800 flex flex-col shrink-0">
+                    <div class="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Boîte de réception</span>
+                        <span class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full font-semibold">3 messages</span>
+                    </div>
+                    <div id="mail-list" class="p-2 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
+                        <!-- Liste des mails générée en JS -->
+                    </div>
+                </div>
+
+                <!-- Colonne de droite : Lecture du mail -->
+                <div id="mail-viewer" class="flex-1 p-5 overflow-y-auto bg-slate-900/40 flex flex-col justify-between">
+                    <!-- Contenu du mail sélectionné généré en JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. FENÊTRE : ÉTAT SERVEURS -->
+        <div id="win-servers" class="app-window hidden absolute top-14 left-6 sm:left-64 w-[92vw] sm:w-[490px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 25;">
+            <div class="window-header bg-slate-900/90 px-4 py-2.5 flex items-center justify-between border-b border-slate-700/70 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">Moniteur Serveurs — Konoha DataCenter</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('servers')" class="w-6 h-6 rounded-md hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">—</button>
+                    <button onclick="closeApp('servers')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto max-h-[75vh]">
+                <!-- Cartes d'état des 3 serveurs -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="server-card bg-slate-950/80 border border-rose-500/40 rounded-xl p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono text-slate-400">SRV-01</span>
+                            <span class="server-status-badge text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">GELÉ</span>
+                        </div>
+                        <p class="text-xs font-bold text-white mt-1.5">Dojo Central</p>
+                        <p class="server-temp text-[11px] font-mono text-cyan-300 mt-1">Temp : -18°C ❄️</p>
+                    </div>
+
+                    <div class="server-card bg-slate-950/80 border border-rose-500/40 rounded-xl p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono text-slate-400">SRV-02</span>
+                            <span class="server-status-badge text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">HORS LIGNE</span>
+                        </div>
+                        <p class="text-xs font-bold text-white mt-1.5">Relais Nord</p>
+                        <p class="server-temp text-[11px] font-mono text-cyan-300 mt-1">Temp : -22°C ❄️</p>
+                    </div>
+
+                    <div class="server-card bg-slate-950/80 border border-rose-500/40 rounded-xl p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-mono text-slate-400">SRV-03</span>
+                            <span class="server-status-badge text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">BLOQUÉ</span>
+                        </div>
+                        <p class="text-xs font-bold text-white mt-1.5">Archives Ninja</p>
+                        <p class="server-temp text-[11px] font-mono text-cyan-300 mt-1">Ping : Timeout</p>
+                    </div>
+                </div>
+
+                <!-- Terminal de logs système -->
+                <div class="bg-black/80 border border-slate-800 rounded-xl p-3.5 font-mono text-[11px] space-y-1.5 text-slate-300">
+                    <div class="text-slate-500 border-b border-slate-800 pb-1 mb-1.5 flex justify-between">
+                        <span>SYSTEM_DIAGNOSTIC.LOG</span>
+                        <span id="log-status-text" class="text-rose-400">CRITICAL_FAIL</span>
+                    </div>
+                    <p><span class="text-slate-500">[08:12:04]</span> Alerte météo : Chute brutale de température (-18°C).</p>
+                    <p><span class="text-slate-500">[08:12:19]</span> <span class="text-rose-400">ERREUR :</span> Gel des antennes de transmission de l'école.</p>
+                    <p><span class="text-slate-500">[08:13:00]</span> Sécurité : Verrouillage automatique activé.</p>
+                    <p class="text-amber-300"><span class="text-slate-500">[INFO]</span> Compte administrateur autorisé : <strong>kakashi07</strong>.</p>
+                    <p id="log-success-line" class="hidden text-emerald-400"><span class="text-slate-500">[OK]</span> Dégivrage thermique terminé. Tous les serveurs sont en ligne !</p>
+                </div>
+
+                <div id="server-reboot-feedback" class="hidden bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs rounded-xl p-3">
+                    ⚠️ Action refusée ici : veuillez ouvrir l'application <strong>Ninja Réseau</strong> et vous authentifier avec le compte de <strong>kakashi07</strong>.
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button onclick="tryServerReboot()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-xl border border-slate-600 transition cursor-pointer">
+                        Tenter un redémarrage forcé
+                    </button>
+                    <button onclick="openApp('network')" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                        Ouvrir Ninja Réseau →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. FENÊTRE : NOTES DE KAKASHI07 (VERROUILLÉE PAR CODE 1509) -->
+        <div id="win-notes" class="app-window hidden absolute top-16 left-8 sm:left-64 w-[92vw] sm:w-[520px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 26;">
+            <div class="window-header bg-slate-900/90 px-4 py-2.5 flex items-center justify-between border-b border-slate-700/70 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">Notes — Session de kakashi07</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('notes')" class="w-6 h-6 rounded-md hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">—</button>
+                    <button onclick="closeApp('notes')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+            </div>
+
+            <!-- Écran de verrouillage de Notes -->
+            <div id="notes-lock-screen" class="p-6 flex flex-col items-center text-center bg-slate-950/70 space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-2xl shadow-inner">
+                    📝
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+                        Bloc-notes protégé
+                    </span>
+                    <h3 class="text-sm font-bold text-white mt-2">Code d'accès requis</h3>
+                    <p class="text-xs text-slate-400 mt-1">Entrez le code PIN à 4 chiffres pour ouvrir les notes de kakashi07.</p>
+                </div>
+
+                <form onsubmit="unlockNotes(event)" class="w-full max-w-xs space-y-3 text-left">
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 block mb-0.5">Indice :</span>
+                        <p class="text-xs font-semibold text-white">ma date de naissance</p>
+                    </div>
+
+                    <div>
+                        <input type="password" inputmode="numeric" maxlength="6" id="notes-password-input" placeholder="Code (ex: 0101)" autocomplete="off" class="w-full bg-slate-950/90 border border-slate-600 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest text-center text-white placeholder-slate-500 focus:outline-none transition">
+                    </div>
+
+                    <div id="notes-error-msg" class="hidden bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-3 py-2 text-center">
+                        ❌ Code incorrect ! Vérifiez la date de naissance dans vos mails.
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-amber-950/50 transition cursor-pointer text-xs">
+                        Déverrouiller les Notes
+                    </button>
+                </form>
+            </div>
+
+            <!-- Contenu déverrouillé de Notes -->
+            <div id="notes-unlocked-content" class="hidden flex flex-col sm:flex-row h-[340px]">
+                <!-- Liste latérale des notes -->
+                <div class="w-full sm:w-44 bg-slate-950/70 border-b sm:border-b-0 sm:border-r border-slate-800 p-2 flex sm:flex-col gap-1.5 overflow-x-auto">
+                    <button onclick="selectNote(0)" id="note-tab-0" class="note-tab text-left px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-medium shrink-0 cursor-pointer">
+                        🔑 Mémo mot de passe
+                    </button>
+                    <button onclick="selectNote(1)" id="note-tab-1" class="note-tab text-left px-3 py-2 rounded-xl hover:bg-slate-800/70 text-slate-300 text-xs font-medium shrink-0 cursor-pointer">
+                        ⚡ Entraînement matin
+                    </button>
+                    <button onclick="selectNote(2)" id="note-tab-2" class="note-tab text-left px-3 py-2 rounded-xl hover:bg-slate-800/70 text-slate-300 text-xs font-medium shrink-0 cursor-pointer">
+                        🐶 Liste courses
+                    </button>
+                </div>
+                <!-- Contenu de la note sélectionnée -->
+                <div id="note-body" class="flex-1 p-5 overflow-y-auto bg-slate-900/40">
+                    <!-- Rempli dynamiquement en JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. FENÊTRE : GALERIE (VERROUILLÉE PAR QUESTION SECRÈTE + MODE GALERIE & LIGHTBOX) -->
+        <div id="win-photo" class="app-window hidden absolute top-12 left-10 sm:left-64 w-[94vw] sm:w-[540px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 27;">
+            <div class="window-header bg-slate-900/90 px-4 py-2.5 flex items-center justify-between border-b border-slate-700/70 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-200">Galerie — Photos de kakashi07</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('photo')" class="w-6 h-6 rounded-md hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition">—</button>
+                    <button onclick="closeApp('photo')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+                </div>
+            </div>
+
+            <!-- Écran de verrouillage de la Galerie -->
+            <div id="gallery-lock-screen" class="p-6 flex flex-col items-center text-center bg-slate-950/70 space-y-4">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-2xl shadow-inner">
+                    🖼️
+                </div>
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                        Accès protégé
+                    </span>
+                    <h3 class="text-sm font-bold text-white mt-2">Galerie verrouillée</h3>
+                    <p class="text-xs text-slate-400 mt-1">Répondez à la question secrète pour afficher les photos.</p>
+                </div>
+
+                <form onsubmit="unlockGallery(event)" class="w-full max-w-xs space-y-3 text-left">
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300 block mb-0.5">Indice :</span>
+                        <p class="text-xs font-semibold text-white">le prénom de mon père</p>
+                    </div>
+
+                    <div>
+                        <input type="text" id="gallery-password-input" placeholder="Votre réponse..." autocomplete="off" class="w-full bg-slate-950/90 border border-slate-600 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none transition">
+                    </div>
+
+                    <div id="gallery-error-msg" class="hidden bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs rounded-xl px-3 py-2">
+                        ❌ Mauvaise réponse ! Fouillez les autres applications pour trouver le nom du père de Kakashi.
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-teal-950/50 transition cursor-pointer text-xs">
+                        Déverrouiller la Galerie
+                    </button>
+                </form>
+            </div>
+
+            <!-- Contenu déverrouillé : Grille Galerie + Vue détaillée au clic -->
+            <div id="gallery-unlocked-content" class="hidden p-4 bg-slate-950/60 overflow-y-auto max-h-[75vh]">
+                <!-- Vue Grille Galerie -->
+                <div id="gallery-grid-view">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Album : Souvenirs & Entraînement</h3>
+                            <p class="text-[11px] text-slate-400">Cliquez sur une photo pour l'agrandir et lire sa légende.</p>
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-400 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg">3 photos</span>
+                    </div>
+
+                    <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Vignettes générées en JS -->
+                    </div>
+                </div>
+
+                <!-- Vue détaillée (Lightbox) lorsqu'on clique sur une image -->
+                <div id="gallery-detail-view" class="hidden flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-3">
+                        <button onclick="backToGalleryGrid()" class="text-xs font-semibold text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                            ← Retour à la galerie
+                        </button>
+                        <span id="detail-filename" class="text-[11px] font-mono text-slate-400"></span>
+                    </div>
+
+                    <div class="bg-slate-100 p-3 pb-4 rounded-xl shadow-2xl w-full max-w-[380px] text-slate-900">
+                        <div class="w-full h-56 rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center border border-slate-300">
+                            <img id="detail-img" src="" alt="" class="w-full h-full object-cover">
+                        </div>
+                        <div class="mt-3 px-1">
+                            <p id="detail-title" class="text-sm font-bold text-slate-800"></p>
+                            <p id="detail-caption" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="w-full max-w-[380px] mt-2.5 flex justify-between text-[11px] text-slate-400 font-mono px-1">
+                        <span id="detail-meta-file"></span>
+                        <span id="detail-meta-date"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. FENÊTRE : INSTRUCTIONS -->
+        <div id="win-instructions" class="app-window absolute top-8 right-4 sm:right-10 w-[92vw] sm:w-[440px] rounded-2xl glass-window overflow-hidden flex flex-col" style="z-index: 28;">
+            <div class="window-header bg-indigo-950/95 px-4 py-2.5 flex items-center justify-between border-b border-indigo-500/30 cursor-move">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-indigo-400"></span>
+                    <span class="text-xs font-semibold tracking-wide text-indigo-100">Instructions & Règles de Sécurité</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="minimizeApp('instructions')" class="w-6 h-6 rounded-md hover:bg-indigo-800 flex items-center justify-center text-indigo-300 hover:text-white transition">—</button>
+                    <button onclick="closeApp('instructions')" class="w-6 h-6 rounded-md hover:bg-rose-600 flex items-center justify-center text-indigo-300 hover:text-white transition">✕</button>
+                </div>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto max-h-[75vh]">
+                <div class="bg-indigo-500/15 border border-indigo-400/30 rounded-xl p-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300">🎯 Objectif de l'atelier</h3>
+                    <p class="text-xs text-slate-200 mt-1 leading-relaxed">
+                        La tempête de glace a fait crasher le réseau de l'école des ninjas ! Fouillez les applications du bureau de <strong>kakashi07</strong> pour reconstituer son mot de passe et relancer les serveurs dans <strong>Ninja Réseau</strong>.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                        <span>📜</span> Politique des mots de passe de l'école :
+                    </h4>
+                    <ul class="space-y-2 text-xs text-slate-200">
+                        <li class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 flex items-start gap-2.5">
+                            <span class="bg-indigo-500/30 text-indigo-300 font-bold px-2 py-0.5 rounded-md">1</span>
+                            <span>Le mot de passe doit contenir <strong>au moins 5 lettres</strong> (avec une majuscule au début).</span>
+                        </li>
+                        <li class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 flex items-start gap-2.5">
+                            <span class="bg-indigo-500/30 text-indigo-300 font-bold px-2 py-0.5 rounded-md">2</span>
+                            <span>Il doit contenir <strong>au moins 1 chiffre</strong>.</span>
+                        </li>
+                        <li class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 flex items-start gap-2.5">
+                            <span class="bg-indigo-500/30 text-indigo-300 font-bold px-2 py-0.5 rounded-md">3</span>
+                            <span>Il doit contenir <strong>au moins 1 caractère spécial</strong> (<code class="text-amber-300">!</code>, <code class="text-amber-300">@</code>, <code class="text-amber-300">#</code>, <code class="text-amber-300">?</code>...).</span>
+                        </li>
+                        <li class="bg-slate-950/70 border border-rose-500/30 rounded-xl p-2.5 flex items-start gap-2.5">
+                            <span class="bg-rose-500/30 text-rose-300 font-bold px-2 py-0.5 rounded-md">✕</span>
+                            <span><strong>Interdit :</strong> vous n'avez pas le droit d'utiliser votre prénom ou votre nom (<code class="text-rose-300">Kakashi</code> ou <code class="text-rose-300">Hatake</code>).</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="pt-1 flex justify-end">
+                    <button onclick="openApp('notes')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                        Commencer l'enquête (Ouvrir Notes) →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ==================== MENU DÉMARRER (POPUP) ==================== -->
+    <div id="start-menu" class="hidden fixed bottom-14 left-3 w-72 rounded-2xl glass-window p-4 z-50 border border-slate-700/80 shadow-2xl">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-700/70">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow">
+                K7
+            </div>
+            <div>
+                <p class="text-sm font-bold text-white">kakashi07</p>
+                <p class="text-[11px] text-sky-300">Administrateur Réseau • Konoha</p>
+            </div>
+        </div>
+        <div class="py-2 space-y-1">
+            <button onclick="openApp('network'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>📡</span> Ninja Réseau
+            </button>
+            <button onclick="openApp('mail'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>✉️</span> NinjaMail <span class="ml-auto bg-sky-500/20 text-sky-300 text-[10px] px-1.5 py-0.5 rounded-full">3</span>
+            </button>
+            <button onclick="openApp('servers'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>🖥️</span> État Serveurs
+            </button>
+            <button onclick="openApp('notes'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>📝</span> Notes de kakashi07
+            </button>
+            <button onclick="openApp('photo'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>🖼️</span> Galerie
+            </button>
+            <button onclick="openApp('instructions'); toggleStartMenu()" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-2.5 cursor-pointer">
+                <span>🛡️</span> Instructions
+            </button>
+        </div>
+        <div class="pt-2 border-t border-slate-700/70 flex justify-between items-center text-[11px] text-slate-400">
+            <span>NinjaOS v4.2</span>
+            <button onclick="resetGame(); toggleStartMenu()" class="text-rose-400 hover:text-rose-300 cursor-pointer">Réinitialiser l'atelier</button>
+        </div>
+    </div>
+
+    <!-- ==================== BARRE DES TÂCHES EN BAS ==================== -->
+    <footer class="glass-taskbar relative z-40 h-12 px-3 flex items-center justify-between">
+        <!-- Gauche : Bouton Démarrer + Onglets des fenêtres -->
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+            <button onclick="toggleStartMenu()" class="flex items-center gap-2 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
+                <span class="text-base leading-none">🍥</span>
+                <span>NinjaOS</span>
+            </button>
+
+            <div class="h-5 w-[1px] bg-slate-700/80 mx-1 shrink-0"></div>
+
+            <!-- Raccourcis rapides barre des tâches -->
+            <div id="taskbar-apps" class="flex items-center gap-1.5">
+                <button onclick="openApp('network')" id="tb-network" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                    <span class="hidden md:inline">Ninja Réseau</span>
+                    <span class="md:hidden">Réseau</span>
+                </button>
+                <button onclick="openApp('mail')" id="tb-mail" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                    <span class="hidden md:inline">NinjaMail</span>
+                    <span class="md:hidden">Mail</span>
+                </button>
+                <button onclick="openApp('servers')" id="tb-servers" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span class="hidden md:inline">Serveurs</span>
+                </button>
+                <button onclick="openApp('notes')" id="tb-notes" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span class="hidden md:inline">Notes</span>
+                </button>
+                <button onclick="openApp('photo')" id="tb-photo" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span class="hidden md:inline">Galerie</span>
+                </button>
+                <button onclick="openApp('instructions')" id="tb-instructions" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600/40 border border-indigo-400/40 text-indigo-100 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                    <span>Instructions</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Droite : État réseau, Son, Horloge -->
+        <div class="flex items-center gap-3 shrink-0 pl-2">
+            <!-- Bouton son -->
+            <button onclick="toggleSound()" id="sound-btn" class="text-slate-300 hover:text-white text-xs p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer" title="Activer/Désactiver les effets sonores">
+                🔊
+            </button>
+
+            <!-- Statut Réseau -->
+            <div id="taskbar-net-status" onclick="openApp('network')" class="flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/40 text-rose-300 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer">
+                <span>❄️</span>
+                <span class="hidden sm:inline">Hors ligne</span>
+            </div>
+
+            <!-- Horloge -->
+            <div class="text-right leading-tight">
+                <div id="os-clock" class="text-xs font-semibold text-slate-200 font-mono">14:00</div>
+                <div class="text-[10px] text-slate-400 hidden sm:block">Konoha</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* ==================== ÉTAT GLOBAL & DONNÉES ==================== */
+        let topZIndex = 35;
+        let soundEnabled = true;
+        let isSolved = false;
+        let isGalleryUnlocked = false;
+        let isNotesUnlocked = false;
+
+        const TARGET_PASSWORD = "Ch!dori7";
+        const GALLERY_PASSWORD = "Sakumo";
+        const NOTES_PIN = "1509";
+
+        // Photos de la Galerie
+        const galleryPhotos = [
+            {
+                id: 0,
+                filename: "Photo12.jpg",
+                title: "Equipe 7",
+                date: "15/09",
+                src: "https://i.ibb.co/fGC6rvLY/IMG-fb4570f0-558f-49f1-ae50-fc182111f4ed.jpg",
+                caption: "Depuis que j'ai ces enfants dans mon équipe, ce chiffre est devenu mon préféré — kakashi07"
+            },
+            {
+                id: 1,
+                filename: "Photo374.jpg",
+                title: "Konoha",
+                date: "04/11",
+                src: "https://i.ibb.co/tMJqh2rF/konoha.jpg",
+            },
+            {
+                id: 2,
+                filename: "Photo157.jpg",
+                title: "Sharingan",
+                date: "22/11",
+                src: "https://i.ibb.co/JjWr7qcq/just-a-kakashi-wallpaper-passing-by-v0-kcd5j56dqk851.webp",
+            }
+        ];
+
+        // Données des 3 mails dans NinjaMail
+        const mailsData = [
+            {
+                id: 0,
+                sender: "Naruto Uzumaki",
+                email: "naruto.uzumaki@konoha-academy.edu",
+                avatar: "🍜",
+                avatarBg: "from-orange-500 to-amber-500",
+                subject: "Entraînement de demain",
+                date: "Aujourd'hui, 07:45",
+                unread: true,
+                preview: "Sensei ! Tu seras encore en retard demain matin ?!",
+                body: `
+                    <div class="space-y-3">
+                        <!-- Message 1 : Naruto -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-orange-400">Naruto Uzumaki</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Hier à 19:12</span>
+                            </div>
+                            <p class="text-xs text-slate-200 leading-relaxed">
+                                Yo Kakashi-sensei ! Demain on s'entraîne au terrain n°3 avec Sasuke et Sakura ? Et promis, cette fois tu ne nous fais pas attendre 3 heures ! Si on réussit l'exercice, tu nous paies des ramen chez Ichiraku !!! 🍜🔥
+                            </p>
+                        </div>
+
+                        <!-- Message 2 : Réponse Kakashi -->
+                        <div class="bg-sky-950/40 border border-sky-500/30 rounded-xl p-3.5 ml-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-sky-300">Moi (kakashi07)</span>
+                                <span class="text-[10px] text-slate-400 font-mono">Hier à 21:05</span>
+                            </div>
+                            <p class="text-xs text-slate-200 leading-relaxed">
+                                Calme-toi Naruto. Rendez-vous demain à 8h00 précises... Pour les ramen, on verra si tu arrives à attraper une clochette.
+                            </p>
+                        </div>
+
+                        <!-- Message 3 : Naruto -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold text-orange-400">Naruto Uzumaki</span>
+                                <span class="text-[10px] text-slate-500 font-mono">Aujourd'hui à 07:45</span>
+                            </div>
+                            <p class="text-xs text-slate-200 leading-relaxed">
+                                Sensei ! Il y a une énorme tempête de glace dehors et les ordis de l'école sont tous bloqués ! Iruka-sensei dit que c'est toi qui as les codes des serveurs ! Dépêche-toi !! ❄️😱
+                            </p>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 1,
+                sender: "Infirmerie — Académie de Konoha",
+                email: "infirmerie@konoha-academy.edu",
+                avatar: "🏥",
+                avatarBg: "from-emerald-500 to-teal-600",
+                subject: "Confirmation de rendez-vous médical",
+                date: "12 déc., 14:20",
+                unread: true,
+                preview: "Confirmation de votre visite de contrôle annuelle...",
+                body: `
+                    <div class="space-y-3 text-xs text-slate-200 leading-relaxed">
+                        <p>Bonjour <strong>M. Hatake</strong>,</p>
+                        <p>Nous vous confirmons votre rendez-vous médical de contrôle à l'infirmerie de l'Académie de Konoha le <strong>vendredi 18 décembre à 10h30</strong> (Bâtiment B, 1er étage).</p>
+                        
+                        <!-- Encadré infos personnelles -->
+                        <div class="bg-slate-950/80 border border-emerald-500/30 rounded-xl p-3.5 my-2">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
+                                <span>📋</span> Récapitulatif de votre dossier patient
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                                    <span class="text-slate-400 block text-[10px]">Nom complet</span>
+                                    <span class="font-semibold text-white">Kakashi Hatake</span>
+                                </div>
+                                <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                                    <span class="text-slate-400 block text-[10px]">Date de naissance</span>
+                                    <span class="font-mono text-slate-200">15 septembre (15/09)</span>
+                                </div>
+                                <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                                    <span class="text-slate-400 block text-[10px]">Matricule Ninja</span>
+                                    <span class="font-mono text-slate-200">009720</span>
+                                </div>
+                                <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                                    <span class="text-slate-400 block text-[10px]">Groupe sanguin / Allergies</span>
+                                    <span class="text-slate-200">O • Aucune allergie connue</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-slate-400 text-[11px]">
+                            Merci de vous présenter 5 minutes en avance muni de votre carnet de santé ninja. En cas d'empêchement, veuillez prévenir le secrétariat médical.
+                        </p>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                sender: "Hiruzen Sarutobi (3e Hokage)",
+                email: "hokage.bureau@konoha-academy.edu",
+                avatar: "🔥",
+                avatarBg: "from-rose-600 to-red-700",
+                subject: "Transféré de : L'Académie",
+                date: "10 déc., 18:10",
+                unread: true,
+                preview: "Je suis fier que tu fasses partie de notre école Kakashi...",
+                body: `
+                    <div class="space-y-4">
+                        <div class="bg-gradient-to-br from-amber-950/30 to-slate-950/80 border border-amber-500/30 rounded-xl p-4 text-xs text-slate-200 leading-relaxed space-y-3">
+                            <p class="text-amber-300/90 font-medium">Cher Kakashi,</p>
+                            <p class="text-sm text-white leading-relaxed font-normal">
+                                Je suis fier que tu fasses partie de notre école Kakashi. Ton père l'aurait été aussi. Sakumo était un homme bon que nous gardons tous dans nos cœurs.
+                            </p>
+                            <p class="text-slate-300">
+                                Continue de veiller sur la nouvelle génération avec la même bienveillance et la même rigueur. Le village tout entier sait qu'il peut compter sur toi.
+                            </p>
+                            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+                                <span>Avec toute mon affection,</span>
+                                <span class="font-semibold text-amber-300">Hiruzen Sarutobi</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // Contenu des notes de kakashi07
+        const notesData = [
+            {
+                title: "🔑 Privé",
+                date: "Modifié hier à 18:42",
+                content: `
+                    <h3 class="text-sm font-bold text-amber-300 mb-2">Mémo mdp</h3>
+                    <p class="text-xs text-slate-200 leading-relaxed mb-3">
+                        Mon mot de passe est ma technique légendaire.
+                    </p>
+                    <p class="text-xs text-slate-200 leading-relaxed mb-3">
+                        Le dernier caractère est mon chiffre préféré !
+                    </p>
+                    <p class="text-xs text-slate-200 leading-relaxed mb-3">
+                        La première voyelle a été remplacée par un caractère spécial qui en reprend la forme inversée !
+                    </p>
+                `
+            },
+            {
+                title: "⚡ Entraînement matin",
+                date: "Modifié il y a 3 jours",
+                content: `
+                    <h3 class="text-sm font-bold text-sky-300 mb-2">Journal d'entraînement</h3>
+                    <p class="text-xs text-slate-200 leading-relaxed mb-2">
+                        Séance matinale au terrain n°3 avant l'arrivée du blizzard.
+                    </p>
+                    <p class="text-xs text-slate-200 leading-relaxed bg-sky-950/40 border border-sky-500/30 p-3 rounded-xl">
+                        J'ai concentré mon chakra dans ma main pour perfectionner ma technique légendaire des mille oiseaux : le Chidori ! Le bruit des éclairs a fait fuir tous les corbeaux de la forêt.
+                    </p>
+                `
+            },
+            {
+                title: "🐶 Liste courses",
+                date: "Modifié la semaine dernière",
+                content: `
+                    <h3 class="text-sm font-bold text-emerald-300 mb-2">Courses du village</h3>
+                    <ul class="text-xs text-slate-300 space-y-2 list-disc pl-4">
+                        <li>Croquettes pour Pakkun </li>
+                        <li>Onigiri au saumon</li>
+                        <li>Piles de secours pour les talkies-walkies</li>
+                    </ul>
+                `
+            }
+        ];
+
+        /* ==================== SYNTHÉTISEUR AUDIO WEB AUDIO API ==================== */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(type) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                } else if (type === 'error') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    osc.frequency.setValueAtTime(880, now + 0.3);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                }
+            } catch (e) {
+                // Ignorer si audio bloqué par le navigateur
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* ==================== GESTION DES FENÊTRES ==================== */
+        function openApp(appId) {
+            playTone('click');
+            const win = document.getElementById(`win-${appId}`);
+            if (!win) return;
+            win.classList.remove('hidden');
+            bringToFront(win);
+            updateTaskbarHighlight(appId, true);
+        }
+
+        function closeApp(appId) {
+            playTone('click');
+            const win = document.getElementById(`win-${appId}`);
+            if (win) win.classList.add('hidden');
+            updateTaskbarHighlight(appId, false);
+        }
+
+        function minimizeApp(appId) {
+            playTone('click');
+            const win = document.getElementById(`win-${appId}`);
+            if (win) win.classList.add('hidden');
+        }
+
+        function bringToFront(winElement) {
+            topZIndex++;
+            winElement.style.zIndex = topZIndex;
+        }
+
+        function updateTaskbarHighlight(appId, isOpen) {
+            const btn = document.getElementById(`tb-${appId}`);
+            if (!btn) return;
+            if (isOpen) {
+                btn.classList.add('ring-1', 'ring-sky-400/60', 'bg-slate-700/90');
+            } else {
+                btn.classList.remove('ring-1', 'ring-sky-400/60', 'bg-slate-700/90');
+            }
+        }
+
+        function toggleStartMenu() {
+            playTone('click');
+            const menu = document.getElementById('start-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Fermer le menu démarrer si on clique ailleurs
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('start-menu');
+            if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !e.target.closest('button[onclick="toggleStartMenu()"]')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        /* ==================== DRAG & DROP DES FENÊTRES (SOURIS + TACTILE) ==================== */
+        function initDraggableWindows() {
+            const windows = document.querySelectorAll('.app-window');
+            windows.forEach(win => {
+                win.addEventListener('mousedown', () => bringToFront(win));
+                win.addEventListener('touchstart', () => bringToFront(win), { passive: true });
+
+                const header = win.querySelector('.window-header');
+                if (!header) return;
+
+                let isDragging = false;
+                let offsetX = 0;
+                let offsetY = 0;
+
+                const startDrag = (clientX, clientY) => {
+                    isDragging = true;
+                    bringToFront(win);
+                    const rect = win.getBoundingClientRect();
+                    offsetX = clientX - rect.left;
+                    offsetY = clientY - rect.top;
+                };
+
+                const onDrag = (clientX, clientY) => {
+                    if (!isDragging) return;
+                    const desktop = document.getElementById('desktop-area').getBoundingClientRect();
+                    let newLeft = clientX - offsetX;
+                    let newTop = clientY - offsetY - desktop.top;
+
+                    // Empêcher la fenêtre de sortir complètement de l'écran
+                    newLeft = Math.max(-win.offsetWidth + 80, Math.min(desktop.width - 80, newLeft));
+                    newTop = Math.max(0, Math.min(desktop.height - 50, newTop));
+
+                    win.style.left = `${newLeft}px`;
+                    win.style.top = `${newTop}px`;
+                    win.style.right = 'auto';
+                };
+
+                const stopDrag = () => {
+                    isDragging = false;
+                };
+
+                header.addEventListener('mousedown', (e) => {
+                    if (e.target.tagName === 'BUTTON') return;
+                    startDrag(e.clientX, e.clientY);
+                });
+                window.addEventListener('mousemove', (e) => onDrag(e.clientX, e.clientY));
+                window.addEventListener('mouseup', stopDrag);
+
+                header.addEventListener('touchstart', (e) => {
+                    if (e.target.tagName === 'BUTTON') return;
+                    const touch = e.touches[0];
+                    startDrag(touch.clientX, touch.clientY);
+                }, { passive: true });
+                window.addEventListener('touchmove', (e) => {
+                    if (!isDragging) return;
+                    const touch = e.touches[0];
+                    onDrag(touch.clientX, touch.clientY);
+                }, { passive: true });
+                window.addEventListener('touchend', stopDrag);
+            });
+        }
+
+        /* ==================== LOGIQUE DE NOTES (CODE 1509) ==================== */
+        function unlockNotes(event) {
+            event.preventDefault();
+            const input = document.getElementById('notes-password-input');
+            const errorMsg = document.getElementById('notes-error-msg');
+            const val = input.value.trim();
+
+            if (val === NOTES_PIN) {
+                isNotesUnlocked = true;
+                playTone('success');
+                document.getElementById('notes-lock-screen').classList.add('hidden');
+                document.getElementById('notes-unlocked-content').classList.remove('hidden');
+                selectNote(0);
+            } else {
+                playTone('error');
+                errorMsg.classList.remove('hidden');
+                input.classList.add('shake-anim', 'border-rose-500');
+                setTimeout(() => {
+                    input.classList.remove('shake-anim', 'border-rose-500');
+                }, 400);
+            }
+        }
+
+        /* ==================== LOGIQUE DE LA GALERIE (MOT DE PASSE + GRILLE + CLIC) ==================== */
+        function renderGalleryGrid() {
+            const gridEl = document.getElementById('gallery-grid');
+            gridEl.innerHTML = galleryPhotos.map((photo, idx) => `
+                <button onclick="openPhotoDetail(${idx})" class="group text-left bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/70 hover:border-emerald-400/60 rounded-xl p-2 transition cursor-pointer flex flex-col">
+                    <div class="w-full h-28 rounded-lg overflow-hidden bg-slate-950 relative">
+                        <img src="${photo.src}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 transition bg-slate-950/85 text-white text-[10px] font-semibold px-2 py-1 rounded-md border border-white/15">
+                                🔍 Agrandir
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mt-2 px-0.5">
+                        <p class="text-xs font-bold text-white truncate">${photo.title}</p>
+                        <p class="text-[10px] font-mono text-slate-400">${photo.filename}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function openPhotoDetail(index) {
+            playTone('click');
+            const photo = galleryPhotos[index];
+            if (!photo) return;
+
+            document.getElementById('gallery-grid-view').classList.add('hidden');
+            const detailView = document.getElementById('gallery-detail-view');
+            detailView.classList.remove('hidden');
+            detailView.classList.add('flex');
+
+            document.getElementById('detail-filename').textContent = photo.filename;
+            document.getElementById('detail-img').src = photo.src;
+            document.getElementById('detail-img').alt = photo.title;
+            document.getElementById('detail-title').textContent = photo.title;
+            document.getElementById('detail-caption').textContent = photo.caption;
+            document.getElementById('detail-meta-file').textContent = `Fichier : ${photo.filename}`;
+            document.getElementById('detail-meta-date').textContent = `Date : ${photo.date}`;
+        }
+
+        function backToGalleryGrid() {
+            playTone('click');
+            const detailView = document.getElementById('gallery-detail-view');
+            detailView.classList.add('hidden');
+            detailView.classList.remove('flex');
+            document.getElementById('gallery-grid-view').classList.remove('hidden');
+        }
+
+        function unlockGallery(event) {
+            event.preventDefault();
+            const input = document.getElementById('gallery-password-input');
+            const errorMsg = document.getElementById('gallery-error-msg');
+            const val = input.value.trim();
+
+            if (val.toLowerCase() === GALLERY_PASSWORD.toLowerCase()) {
+                isGalleryUnlocked = true;
+                playTone('success');
+                document.getElementById('gallery-lock-screen').classList.add('hidden');
+                document.getElementById('gallery-unlocked-content').classList.remove('hidden');
+                renderGalleryGrid();
+                backToGalleryGrid();
+            } else {
+                playTone('error');
+                errorMsg.classList.remove('hidden');
+                input.classList.add('shake-anim', 'border-rose-500');
+                setTimeout(() => {
+                    input.classList.remove('shake-anim', 'border-rose-500');
+                }, 400);
+            }
+        }
+
+        /* ==================== LOGIQUE DE NINJAMAIL ==================== */
+        let selectedMailIndex = 0;
+
+        function renderMailList() {
+            const listEl = document.getElementById('mail-list');
+            listEl.innerHTML = mailsData.map((mail, idx) => {
+                const isSelected = idx === selectedMailIndex;
+                return `
+                    <button onclick="selectMail(${idx})" class="w-56 sm:w-full text-left p-2.5 rounded-xl transition cursor-pointer shrink-0 border ${
+                        isSelected 
+                        ? 'bg-blue-600/25 border-blue-400/50 text-white' 
+                        : 'bg-slate-900/40 hover:bg-slate-800/70 border-transparent text-slate-300'
+                    }">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="w-6 h-6 rounded-full bg-gradient-to-br ${mail.avatarBg} flex items-center justify-center text-xs shrink-0">${mail.avatar}</span>
+                            <span class="text-xs font-bold truncate flex-1 ${mail.unread ? 'text-white' : 'text-slate-300'}">${mail.sender}</span>
+                            ${mail.unread ? '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>' : ''}
+                        </div>
+                        <p class="text-[11px] font-semibold truncate text-sky-200/90">${mail.subject}</p>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">${mail.preview}</p>
+                    </button>
+                `;
+            }).join('');
+
+            // Mise à jour badge non-lus
+            const unreadCount = mailsData.filter(m => m.unread).length;
+            const badge = document.getElementById('mail-badge');
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function selectMail(index) {
+            playTone('click');
+            selectedMailIndex = index;
+            mailsData[index].unread = false;
+            renderMailList();
+
+            const mail = mailsData[index];
+            const viewerEl = document.getElementById('mail-viewer');
+            viewerEl.innerHTML = `
+                <div>
+                    <!-- En-tête du mail -->
+                    <div class="border-b border-slate-800 pb-3 mb-4">
+                        <h3 class="text-sm font-bold text-white mb-2">${mail.subject}</h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-br ${mail.avatarBg} flex items-center justify-center text-base shadow">
+                                    ${mail.avatar}
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-200">${mail.sender}</p>
+                                    <p class="text-[11px] font-mono text-slate-400">&lt;${mail.email}&gt;</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 font-mono shrink-0">${mail.date}</span>
+                        </div>
+                    </div>
+
+                    <!-- Corps du message -->
+                    <div>
+                        ${mail.body}
+                    </div>
+                </div>
+
+                <!-- Pied de page réponse rapide factice -->
+                <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Messagerie chiffrée • Académie de Konoha</span>
+                    <span class="text-slate-400 font-mono">Lecture seule</span>
+                </div>
+            `;
+        }
+
+        /* ==================== LOGIQUE DES APPLICATIONS ==================== */
+        // Notes
+        function selectNote(index) {
+            playTone('click');
+            const note = notesData[index];
+            document.getElementById('note-body').innerHTML = `
+                <div class="text-[10px] text-slate-400 font-mono mb-2">${note.date}</div>
+                ${note.content}
+            `;
+            document.querySelectorAll('.note-tab').forEach((btn, i) => {
+                if (i === index) {
+                    btn.className = "note-tab text-left px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-medium shrink-0 cursor-pointer";
+                } else {
+                    btn.className = "note-tab text-left px-3 py-2 rounded-xl hover:bg-slate-800/70 text-slate-300 text-xs font-medium shrink-0 cursor-pointer";
+                }
+            });
+        }
+
+        // État Serveurs : bouton redémarrage forcé
+        function tryServerReboot() {
+            playTone('error');
+            const fb = document.getElementById('server-reboot-feedback');
+            fb.classList.remove('hidden');
+            fb.classList.add('shake-anim');
+            setTimeout(() => fb.classList.remove('shake-anim'), 400);
+        }
+
+        // Ninja Réseau : afficher/masquer mot de passe
+        function togglePasswordVisibility() {
+            const input = document.getElementById('password-input');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        // Vérification visuelle en direct des règles
+        function checkLiveRules() {
+            const val = document.getElementById('password-input').value;
+
+            const lettersCount = (val.match(/[a-zA-Z]/g) || []).length;
+            const hasUpper = /[A-Z]/.test(val);
+            const digitsCount = (val.match(/[0-9]/g) || []).length;
+            const hasSpecial = /[^a-zA-Z0-9]/.test(val);
+            const hasForbiddenName = /kakashi|hatake/i.test(val);
+
+            updateRuleUI('rule-letters', lettersCount >= 5 && hasUpper);
+            updateRuleUI('rule-digits', digitsCount >= 1);
+            updateRuleUI('rule-special', hasSpecial);
+            updateRuleUI('rule-noname', !hasForbiddenName);
+        }
+
+        function updateRuleUI(id, valid) {
+            const el = document.getElementById(id);
+            const dot = el.querySelector('.rule-dot');
+            if (valid) {
+                el.classList.remove('text-slate-400', 'text-rose-400');
+                el.classList.add('text-emerald-400');
+                dot.textContent = '✓';
+            } else {
+                el.classList.remove('text-emerald-400');
+                el.classList.add('text-slate-400');
+                dot.textContent = '○';
+            }
+        }
+
+        // Validation du formulaire de connexion
+        function handleLogin(event) {
+            event.preventDefault();
+            const input = document.getElementById('password-input');
+            const errorBox = document.getElementById('login-error-msg');
+            const val = input.value.trim();
+
+            if (val === TARGET_PASSWORD) {
+                triggerVictory();
+                return;
+            }
+
+            playTone('error');
+            errorBox.classList.remove('hidden');
+            input.classList.add('shake-anim', 'border-rose-500');
+            setTimeout(() => {
+                input.classList.remove('shake-anim', 'border-rose-500');
+            }, 400);
+
+            // Indice pédagogique personnalisé selon l'erreur commise
+            if (/kakashi|hatake/i.test(val)) {
+                errorBox.innerHTML = "❌ <strong>Règle violée :</strong> Vous n'avez pas le droit d'utiliser le prénom ou le nom de kakashi !";
+            } else if ((val.match(/[a-zA-Z]/g) || []).length < 5) {
+                errorBox.innerHTML = "❌ <strong>Mot de passe invalide :</strong> Il faut au moins <strong>5 lettres</strong> (vérifiez le nom de la technique dans les Notes).";
+            } else if ((val.match(/[0-9]/g) || []).length < 1) {
+                errorBox.innerHTML = "❌ <strong>Mot de passe invalide :</strong> Il manque un <strong>chiffre</strong> (regardez la Galerie).";
+            } else if (!/[^a-zA-Z0-9]/.test(val)) {
+                errorBox.innerHTML = "❌ <strong>Presque !</strong> N'oubliez pas le caractère spécial (lisez bien les mémos dans Notes).";
+            } else {
+                errorBox.innerHTML = "❌ <strong>Mot de passe incorrect.</strong> Relisez attentivement les indices dans <em>Notes</em> et la <em>Galerie</em>.";
+            }
+        }
+
+        // Déclenchement de la victoire et rétablissement du réseau
+        function triggerVictory() {
+            isSolved = true;
+            playTone('success');
+
+            // Mise à jour fenêtre Ninja Réseau
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('network-alert-box').classList.add('hidden');
+            document.getElementById('victory-screen').classList.remove('hidden');
+
+            // Arrêt de la tempête de neige & changement d'ambiance
+            document.getElementById('snow-container').classList.add('hidden');
+            document.body.style.background = "radial-gradient(circle at 50% 30%, #064e3b 0%, #022c22 65%, #020617 100%)";
+            document.getElementById('wallpaper-status').textContent = "RÉSEAU OPÉRATIONNEL — CIEL DÉGAGÉ SUR KONOHA";
+            document.getElementById('wallpaper-status').className = "mt-1 text-xs font-mono text-emerald-400";
+
+            // Mise à jour bannière supérieure
+            const topBar = document.getElementById('top-alert-bar');
+            topBar.className = "relative z-20 bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-1.5 flex items-center justify-between text-xs backdrop-blur-md";
+            topBar.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="font-semibold text-emerald-300">RÉSEAU RÉTABLI :</span>
+                    <span class="text-emerald-100">Tous les serveurs de l'école des ninjas sont de nouveau en ligne !</span>
+                </div>
+                <span class="text-emerald-300 font-mono font-bold">100% OK</span>
+            `;
+
+            // Mise à jour icône bureau & barre des tâches
+            const badge = document.getElementById('network-badge');
+            badge.textContent = "✓";
+            badge.className = "absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 border-2 border-slate-900 rounded-full text-[10px] font-bold flex items-center justify-center";
+
+            const tbStatus = document.getElementById('taskbar-net-status');
+            tbStatus.className = "flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer";
+            tbStatus.innerHTML = `<span>📶</span><span class="hidden sm:inline">En ligne</span>`;
+
+            // Mise à jour de l'appli État Serveurs
+            document.querySelectorAll('.server-card').forEach(card => {
+                card.className = "server-card bg-slate-950/80 border border-emerald-500/40 rounded-xl p-3";
+            });
+            document.querySelectorAll('.server-status-badge').forEach(b => {
+                b.textContent = "EN LIGNE";
+                b.className = "server-status-badge text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300";
+            });
+            document.querySelectorAll('.server-temp').forEach(t => {
+                t.textContent = "Temp : 21°C • OK";
+                t.className = "server-temp text-[11px] font-mono text-emerald-300 mt-1";
+            });
+            document.getElementById('log-status-text').textContent = "ONLINE_OK";
+            document.getElementById('log-status-text').className = "text-emerald-400";
+            document.getElementById('log-success-line').classList.remove('hidden');
+            document.getElementById('server-reboot-feedback').classList.add('hidden');
+        }
+
+        // Réinitialisation complète pour relancer l'atelier
+        function resetGame() {
+            location.reload();
+        }
+
+        /* ==================== EFFETS VISUELS (NEIGE & HORLOGE) ==================== */
+        function createSnowflakes() {
+            const container = document.getElementById('snow-container');
+            const count = 35;
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = i % 2 === 0 ? '❄' : '•';
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.fontSize = `${Math.random() * 12 + 8}px`;
+                flake.style.animationDuration = `${Math.random() * 6 + 5}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                container.appendChild(flake);
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('os-clock').textContent = `${h}:${m}`;
+        }
+
+        /* ==================== INITIALISATION ==================== */
+        window.onload = function() {
+            createSnowflakes();
+            initDraggableWindows();
+            selectNote(0);
+            renderMailList();
+            selectMail(0);
+            mailsData[0].unread = true;
+            renderMailList();
+            updateClock();
+            setInterval(updateClock, 15000);
+        };
+    </script>
+</body>
+</html>
