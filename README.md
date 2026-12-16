@@ -16,7 +16,7 @@ Atelier interactif de sensibilisation à la cybersécurité prenant la forme d'u
 
 ## Structure du dépôt
 
-- `ninjaosv4.1.html` (ou `index.html`) : application complète (structure HTML, styles, logique d'enquête et interface).
+index.html : application complète (structure HTML, styles, logique d'enquête et interface).
 
 ## Déploiement / Hébergement (ex. GitHub Pages)
 
