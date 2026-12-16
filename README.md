@@ -4,6 +4,8 @@ Atelier interactif de sensibilisation à la cybersécurité prenant la forme d'u
 
 À la suite d'une tempête de glace, les serveurs de l'école sont hors ligne. Le joueur incarne l'enquêteur sur la session de **`kakashi07`** afin de retrouver son mot de passe administrateur et relancer le réseau.
 
+Accessible directement ici : [vim-mosfet.github.io/Atelier_cybersec_Lillah/](https://vim-mosfet.github.io/Atelier_cybersec_Lillah/)
+
 ## Fonctionnalités
 
 - **Bureau interactif (`NinjaOS`)** : fenêtres déplaçables (souris et tactile), réduction/fermeture, menu Démarrer, barre des tâches, horloge et effets sonores via Web Audio API.
